@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+	xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:batch="http://www.mulesoft.org/schema/mule/batch" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="5b9be87f-99a8-4778-8cbe-1e88a614cef0" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="flightFlow5" doc:id="3403dbbe-930b-4b9b-ad1e-040191772f9b" >
+		<salesforce:create-job operation="" type="" doc:name="Create job" doc:id="9207a866-d528-4590-88c1-a29892d60f4d" />
+	</flow>
+	<flow name="flightFlow7" doc:id="f922776e-ea69-4448-907d-d4a97cf3137f" >
+		<db:select doc:name="Select" doc:id="fa4d399e-8a6e-4ef4-a305-62787a168e85" />
+	</flow>
+	<flow name="flightFlow8" doc:id="d27e4452-b12c-4914-b6fc-8c3160d3d503" >
+		<os:store doc:name="Store" doc:id="f78ef278-557c-4c3d-954a-5f50c731b052" >
+			<os:value ><![CDATA[#["RUNNING"]]]></os:value>
+		</os:store>
+	</flow>
+	<flow name="flightFlow6" doc:id="1633c15e-fe5a-4b4f-8bd7-039ce275ec6c" >
+		<anypoint-mq:subscriber doc:name="Subscriber" doc:id="def95a7e-b029-40b0-beb5-071c5db94177" />
+	</flow>
+	<flow name="flightFlow" doc:id="01f29d30-bea8-4e18-b64d-fba0d537aad8" >
+		<http:listener doc:name="Listener" doc:id="22342dbe-b9ad-4113-82ee-250587961168" config-ref="HTTP_Listener_config" path="/flights"/>
+		<logger level="INFO" doc:name="Logger" doc:id="9f7014a9-6757-43f3-b926-65fd83573b24" message="payload" category="flight"/>
+		<set-payload value="#[1 to 100]" doc:name="Set Payload" doc:id="4c81c93a-a49e-486b-822c-b21dec2b0408" />
+		<batch:job jobName="flightBatch_Job" doc:id="9358e7e3-ee93-429e-901a-d259c3a06511" maxConcurrency="4">
+			<batch:process-records >
+				<batch:step name="Batch_Step" doc:id="a5979c74-d401-4921-98e5-e5a702cb43d3">
+					<ee:transform doc:name="Transform Message" doc:id="694b64c7-c576-4d0e-911d-a4ae7d5716e6">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+					<logger level="INFO" doc:name="Logger" doc:id="71251241-deb2-43c8-8996-b11e9fde228c" message="#[payload]" />
+					<batch:aggregator doc:name="Batch Aggregator" doc:id="00fec1fb-e774-4c43-8474-1b4f32f52a86" size="3">
+						<logger level="INFO" doc:name="Logger" doc:id="7c62d3c6-891e-4ee6-b548-6132829a42cd" />
+					</batch:aggregator>
+				</batch:step>
+			</batch:process-records>
+		</batch:job>
+	</flow>
+	<flow name="flightFlow2" doc:id="3e39a3cf-78ee-41b0-a9e6-b8cd9e9c17fe" >
+		<scheduler doc:name="Scheduler" doc:id="3fa7e405-482a-4952-999f-73b9ba9c3c80" >
+			<scheduling-strategy >
+				<cron />
+			</scheduling-strategy>
+		</scheduler>
+	</flow>
+	<flow name="flightFlow3" doc:id="1b481b66-276d-42da-89fa-4a6d07fb498d" >
+		<anypoint-mq:ack doc:name="Ack" doc:id="f86b7b41-9460-4f91-a7a5-419ff89b9840" />
+	</flow>
+	<flow name="flightFlow4" doc:id="580ee8c7-1300-47a7-a76d-fc638f425ae2" >
+		<http:listener doc:name="Listener" doc:id="4a3b9f72-6c20-488b-b73a-1f91c5beec30" config-ref="HTTP_Listener_config">
+			<repeatable-in-memory-stream />
+		</http:listener>
+	</flow>
+	<flow name="flightFlow1" doc:id="fa493a08-9e42-4268-8c80-7afa80c97fa7" >
+		<db:select doc:name="Select" doc:id="005e7e34-04cc-48de-9ba3-da525a0342a0" />
+	</flow>
+</mule>
